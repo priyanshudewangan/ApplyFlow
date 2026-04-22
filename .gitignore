@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+.DS_Store
+venv/
+*.png
+logs/
+data/profile.json
+data/applications.db
+data/chroma_db/
+data/screenshots/
+data/experiences/
+*.pdf

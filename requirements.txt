@@ -1,0 +1,8 @@
+playwright
+playwright-stealth
+python-dotenv
+google-genai
+aioconsole
+chromadb
+aiosqlite
+PyMuPDF

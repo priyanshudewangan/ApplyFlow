@@ -1,0 +1,72 @@
+# ═══════════════════════════════════════════════════════════
+#  Internship Autofill Bot — Configuration
+# ═══════════════════════════════════════════════════════════
+
+# ── Search Settings ────────────────────────────────────────
+search:
+  max_pages_per_keyword: 2          # Pages to crawl per search keyword
+  max_applications_per_run: 50      # Safety cap per session
+  default_keywords:                 # Fallback if profile has no skills
+    - "frontend intern"
+    - "python intern"
+
+# ── Delay Settings (milliseconds) ─────────────────────────
+# Randomized within [min, max] to simulate human behavior
+delays:
+  typing_char_min: 30               # Per-character typing delay
+  typing_char_max: 120
+  between_fields_min: 300
+  between_fields_max: 800
+  before_click_min: 200
+  before_click_max: 600
+  page_load_min: 1500
+  page_load_max: 3000
+  between_applications_min: 3000
+  between_applications_max: 8000
+
+# ── Stealth Settings ──────────────────────────────────────
+stealth:
+  headless: false                    # Must be false for LinkedIn
+  user_agents:
+    - "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    - "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+    - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    - "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    - "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36"
+  viewports:
+    - { width: 1280, height: 800 }
+    - { width: 1366, height: 768 }
+    - { width: 1440, height: 900 }
+    - { width: 1536, height: 864 }
+
+# ── LLM Settings ──────────────────────────────────────────
+llm:
+  model: "gemini-2.0-flash"
+  temperature: 0.7
+  max_output_tokens: 250
+  max_retries: 3
+  retry_delay_seconds: 2
+  max_answer_words: 100
+  cache_enabled: true
+
+# ── RAG / Knowledge Base ─────────────────────────────────
+rag:
+  chunk_size: 300                    # Tokens per chunk
+  chunk_overlap: 50                  # Overlap between chunks
+  top_k: 3                          # Number of relevant chunks to retrieve
+  experiences_dir: "data/experiences"
+  chroma_db_dir: "data/chroma_db"
+
+# ── Paths ─────────────────────────────────────────────────
+paths:
+  profile: "data/profile.json"
+  database: "data/applications.db"
+  screenshots: "data/screenshots"
+  logs: "logs"
+
+# ── Form Filling ──────────────────────────────────────────
+form:
+  field_timeout_ms: 2000             # Timeout for finding fields
+  submit_timeout_ms: 5000
+  max_form_steps: 10                 # Guard against infinite loops
+  human_review: true                 # Pause before submitting each app
