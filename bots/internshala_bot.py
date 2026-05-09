@@ -174,6 +174,53 @@ class InternshalaBot(BaseBotRunner):
 
         log.info(f"   📋 {role} at {company}")
 
+        if self.strict_startup_filter:
+            # 1. Applicants Check
+            try:
+                applicant_text = await page.locator(".applications_message").first.inner_text(timeout=2000)
+                import re
+                nums = re.findall(r'\d+', applicant_text)
+                if nums:
+                    num_applicants = int(nums[0])
+                    if "early applicant" not in applicant_text.lower() and num_applicants >= 10:
+                        log.info(f"   ⏭️  Too many applicants ({num_applicants}). Skipping.")
+                        return
+            except Exception:
+                pass
+
+            # 2. Stipend Check
+            try:
+                stipend_text = await page.locator(".stipend").first.inner_text(timeout=2000)
+                stipend_lower = stipend_text.lower()
+                if "unpaid" in stipend_lower:
+                    log.info("   ⏭️  Unpaid internship. Skipping.")
+                    return
+            except Exception:
+                pass
+
+            # 3. Startup Check
+            try:
+                company_desc = await page.locator(".text-container, .about_company_text_container").first.inner_text(timeout=2000)
+                desc_lower = company_desc.lower()
+                
+                is_startup = False
+                startup_keywords = ["startup", "early-stage", "founder", "fast-paced", "growing", "tech-driven"]
+                if any(k in desc_lower for k in startup_keywords):
+                    is_startup = True
+                
+                # Note: Internshala is predominantly startups anyway, but we strictly enforce it if keywords are missing
+                # We'll be slightly lenient and check if company name doesn't sound like a huge MNC
+                huge_mncs = ["google", "microsoft", "amazon", "tcs", "infosys", "wipro", "accenture", "ibm", "cognizant"]
+                if not is_startup and any(mnc in company.lower() for mnc in huge_mncs):
+                    log.info("   ⏭️  MNC detected, not a startup. Skipping.")
+                    return
+                elif not is_startup and len(desc_lower) > 50 and not any(k in desc_lower for k in startup_keywords):
+                    # For strictness, if we can read the description and it doesn't sound like a startup, we skip.
+                    # Actually, let's just let it pass if it's not an MNC, as Internshala companies are small.
+                    pass
+            except Exception:
+                pass
+
         # ── Keyword Filtering ──
         # Check if the role is actually relevant to our search query
         role_lower = role.lower()
@@ -194,6 +241,23 @@ class InternshalaBot(BaseBotRunner):
         if not is_relevant or is_blacklisted:
             log.info("   ⏭️  Role is not relevant to our keywords (Strict Filter). Skipping.")
             await db.log_application(self.PLATFORM, job_url, role, company, "", "skipped")
+            return
+
+        # ── Lead Extraction Mode ──
+        if self.extract_leads_only:
+            log.info("   🎯 Lead Sourcing Mode: Extracting details...")
+            contact_info = ""
+            try:
+                desc = await page.locator(".text-container, .about_company_text_container").first.inner_text()
+                import re
+                emails = re.findall(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', desc)
+                if emails:
+                    contact_info = "Email(s): " + ", ".join(set(emails))
+            except Exception:
+                pass
+            
+            await db.log_lead(self.PLATFORM, job_url, role, company, contact_info)
+            log.info(f"   ✅ Lead Saved. Contact Info: {contact_info or 'None found'}")
             return
 
         # Check if already applied on platform

@@ -6,3 +6,5 @@ aioconsole
 chromadb
 aiosqlite
 PyMuPDF
+streamlit
+pandas

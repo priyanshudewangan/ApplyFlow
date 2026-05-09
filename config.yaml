@@ -13,16 +13,16 @@ search:
 # ── Delay Settings (milliseconds) ─────────────────────────
 # Randomized within [min, max] to simulate human behavior
 delays:
-  typing_char_min: 30               # Per-character typing delay
-  typing_char_max: 120
-  between_fields_min: 300
-  between_fields_max: 800
-  before_click_min: 200
-  before_click_max: 600
-  page_load_min: 1500
-  page_load_max: 3000
-  between_applications_min: 3000
-  between_applications_max: 8000
+  typing_char_min: 10               # Per-character typing delay
+  typing_char_max: 30
+  between_fields_min: 100
+  between_fields_max: 300
+  before_click_min: 100
+  before_click_max: 300
+  page_load_min: 500
+  page_load_max: 1500
+  between_applications_min: 1000
+  between_applications_max: 3000
 
 # ── Stealth Settings ──────────────────────────────────────
 stealth:

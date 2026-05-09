@@ -1,0 +1,10 @@
+COMMAND  PID  USER   FD    TYPE             DEVICE SIZE/OFF                NODE NAME
+Python  6417 chata  cwd     DIR               1,18     1280            63424484 /Users/chata/Desktop/internship-autofill
+Python  6417 chata  txt     REG               1,18    51392            63724510 /opt/homebrew/Cellar/python@3.14/3.14.3_1/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python
+Python  6417 chata  txt     REG               1,18  2357376 1152921500312572606 /usr/lib/dyld
+Python  6417 chata  txt     REG               1,18  5438400            63724509 /opt/homebrew/Cellar/python@3.14/3.14.3_1/Frameworks/Python.framework/Versions/3.14/Python
+Python  6417 chata    0u    CHR                3,2      0t0                 336 /dev/null
+Python  6417 chata    1u    CHR              16,14      0t0                 787 /dev/ttys014
+Python  6417 chata    2u    CHR              16,14      0t0                 787 /dev/ttys014
+Python  6417 chata    3r    REG               1,18      429            70992448 /Users/chata/Desktop/internship-autofill/venv/lib/python3.14/site-packages/playwright/__pycache__/__init__.cpython-314.pyc
+Python  6417 chata   11u  systm 0xee05b96de7bb0f6b      0t0                     [ctl com.apple.netsrc id 7 unit 86]

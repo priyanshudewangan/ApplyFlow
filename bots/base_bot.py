@@ -28,6 +28,8 @@ class BaseBotRunner(ABC):
         self.pw = None
         self.human_review = config.get("form.human_review", True)
         self.max_applications = config.get("search.max_applications_per_run", 50)
+        self.strict_startup_filter = True
+        self.extract_leads_only = False
 
     # ── Abstract Methods (implement in subclass) ──────────
 
@@ -130,9 +132,9 @@ class BaseBotRunner(ABC):
     # ── Keyword Selection ─────────────────────────────────
 
     async def _get_search_keywords(self) -> list[str]:
-        """Automatically return frontend developer without prompting."""
-        log.info("\n🔎 Automatically using search keyword: 'frontend developer'")
-        return ["frontend developer"]
+        """Automatically return ML internship without prompting."""
+        log.info("\n🔎 Automatically using search keywords: 'machine learning intern', 'ml intern'")
+        return ["machine learning intern", "ml intern"]
 
     # ── Review Mode ───────────────────────────────────────
 

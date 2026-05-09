@@ -40,6 +40,10 @@ class LinkedInBot(BaseBotRunner):
             return False
 
         # ── Step 1: Check persistent session ──
+        if self.extract_leads_only:
+            log.info("   🎯 Lead Sourcing Mode: Bypassing login to use public search...")
+            return True
+            
         if await self._check_already_logged_in(page):
             log.info("✅ Already logged in (persistent session)")
             return True
@@ -138,8 +142,11 @@ class LinkedInBot(BaseBotRunner):
                     f"&location=India"
                     f"&f_AL=true"
                     f"&f_E=1"
+                    f"&f_TPR=r86400"
                     f"&start={start}"
                 )
+                if self.strict_startup_filter:
+                    search_url += "&sortBy=DD"
 
                 try:
                     await stealth.safe_goto(page, search_url)
@@ -155,24 +162,51 @@ class LinkedInBot(BaseBotRunner):
                                 await page.evaluate("window.scrollBy(0, 500)")
                             await stealth.human_delay(500, 1000)
 
-                    # Extract job links
-                    links = await page.locator("a[href*='/jobs/view/']").evaluate_all(
-                        "elements => elements.map(e => e.href)"
-                    )
-
                     added = 0
-                    for link in links:
-                        clean_url = link.split("?")[0]
-                        if clean_url not in job_urls:
-                            job_urls.append(clean_url)
-                            added += 1
+                    if self.extract_leads_only:
+                        # Public search page selectors
+                        cards = await page.locator(".base-search-card").all()
+                        if not cards:
+                            # Fallback if LinkedIn shows logged-in view for some reason
+                            cards = await page.locator(".job-card-container").all()
+                            
+                        for card in cards:
+                            try:
+                                title = await card.locator(".base-search-card__title, .job-card-list__title").first.inner_text(timeout=1000)
+                                company = await card.locator(".base-search-card__subtitle, .job-card-container__company-name").first.inner_text(timeout=1000)
+                                
+                                link_el = card.locator(".base-card__full-link, a.job-card-list__title").first
+                                url = await link_el.get_attribute("href", timeout=1000)
+                                if url and "?" in url:
+                                    url = url.split("?")[0]
+                                
+                                await database.log_lead(self.PLATFORM, url, title.strip(), company.strip(), "Extracted from public search")
+                                added += 1
+                            except Exception:
+                                pass
+                        
+                        log.info(f"   Page {page_num + 1}: Found and saved {added} leads directly.")
+                    else:
+                        # Extract job links for application
+                        links = await page.locator("a[href*='/jobs/view/']").evaluate_all(
+                            "elements => elements.map(e => e.href)"
+                        )
 
-                    log.info(f"   Page {page_num + 1}: Found {added} new job URLs")
+                        for link in links:
+                            clean_url = link.split("?")[0]
+                            if clean_url not in job_urls:
+                                job_urls.append(clean_url)
+                                added += 1
+
+                        log.info(f"   Page {page_num + 1}: Found {added} new job URLs")
 
                 except Exception as e:
                     log.warning(f"   ⚠️  Error on page {page_num + 1} for '{keyword}': {e}")
                     continue
 
+        if self.extract_leads_only:
+            return []
+            
         return job_urls
 
     async def process_application(self, page, job_url: str):
@@ -210,6 +244,50 @@ class LinkedInBot(BaseBotRunner):
 
         log.info(f"   📋 {job_title} at {company_name}")
 
+        if self.strict_startup_filter:
+            # 1. Applicants Check
+            try:
+                applicant_text = await page.locator(".jobs-unified-top-card__applicant-count, .tvm__text--neutral:has-text('applicants'), .tvm__text--neutral:has-text('Be among the first')").first.inner_text(timeout=2000)
+                import re
+                applicant_text_clean = applicant_text.lower().replace(',', '')
+                if "first 25" not in applicant_text_clean:
+                    match = re.search(r'(\d+)\s*\+?\s*applicant', applicant_text_clean)
+                    if match:
+                        num_applicants = int(match.group(1))
+                        if num_applicants >= 10:
+                            log.info(f"   ⏭️  Too many applicants ({num_applicants}). Skipping.")
+                            return
+            except Exception:
+                pass
+
+            # 2. Stipend Check
+            desc_lower = job_description.lower()
+            stipend_keywords = ["stipend", "paid", "salary", "₹", "rs.", "pay"]
+            if not any(k in desc_lower for k in stipend_keywords) or "unpaid" in desc_lower:
+                log.info("   ⏭️  No stipend mentioned or unpaid. Skipping.")
+                return
+
+            # 3. Startup Check
+            try:
+                insights = await page.locator(".jobs-unified-top-card__job-insight").all_inner_texts()
+                size_text = next((ins for ins in insights if "employees" in ins), "")
+                
+                is_startup = False
+                startup_keywords = ["startup", "early-stage", "founder", "fast-paced", "y combinator"]
+                if any(k in desc_lower for k in startup_keywords):
+                    is_startup = True
+                elif size_text:
+                    import re
+                    nums = re.findall(r'\d+', size_text)
+                    if nums and int(nums[-1]) <= 200:
+                        is_startup = True
+                
+                if not is_startup:
+                    log.info("   ⏭️  Doesn't seem like a startup. Skipping.")
+                    return
+            except Exception:
+                pass
+
         # ── Keyword Filtering ──
         job_title_lower = job_title.lower()
         
@@ -218,13 +296,44 @@ class LinkedInBot(BaseBotRunner):
         strict_keywords += whitelist
         
         blacklist = ["marketing", "sales", "hr ", "human resource", "design", "business development", "finance", "content"]
-        is_blacklisted = any(bl in job_title_lower for bl in blacklist) and not any(bl in kw for kw in strict_keywords for bl in blacklist)
+        is_blacklisted = any(
+            bl in job_title_lower and not any(bl in kw for kw in strict_keywords)
+            for bl in blacklist
+        )
 
         is_relevant = any(kw in job_title_lower for kw in strict_keywords if kw)
         
         if not is_relevant or is_blacklisted:
             log.info("   ⏭️  Role is not relevant to our keywords (Strict Filter). Skipping.")
             await database.log_application(self.PLATFORM, job_url, job_title, company_name, job_description, "skipped")
+            return
+
+        # ── Lead Extraction Mode ──
+        if self.extract_leads_only:
+            log.info("   🎯 Lead Sourcing Mode: Extracting details...")
+            contact_info = ""
+            try:
+                # Look for 'Meet the hiring team' section
+                hiring_team_section = page.locator(".hirer-profile__hirer-name, .jobs-poster").first
+                if await hiring_team_section.is_visible(timeout=3000):
+                    contact_name = await hiring_team_section.inner_text()
+                    
+                    # Try to get their profile link
+                    link_el = page.locator("a.app-aware-link:has(.hirer-profile__hirer-name), a.jobs-poster__name, .jobs-poster a").first
+                    profile_url = ""
+                    try:
+                        profile_url = await link_el.get_attribute("href")
+                        if profile_url and "?" in profile_url:
+                            profile_url = profile_url.split("?")[0]
+                    except Exception:
+                        pass
+                    
+                    contact_info = f"HR/Poster: {contact_name.strip()} {('('+profile_url+')') if profile_url else ''}"
+            except Exception:
+                pass
+            
+            await database.log_lead(self.PLATFORM, job_url, job_title, company_name, contact_info)
+            log.info(f"   ✅ Lead Saved. Contact Info: {contact_info or 'None found'}")
             return
 
         easy_apply_button = page.locator("button.jobs-apply-button:has-text('Easy Apply')").first

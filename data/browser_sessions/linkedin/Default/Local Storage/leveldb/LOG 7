@@ -1,0 +1,6 @@
+2026/04/26-04:59:41.574 4ef1b6 Reusing MANIFEST /Users/chata/Desktop/internship-autofill/data/browser_sessions/linkedin/Default/Local Storage/leveldb/MANIFEST-000001
+2026/04/26-04:59:41.576 4ef1b6 Recovering log #7
+2026/04/26-04:59:41.577 4ef1b6 Reusing old log /Users/chata/Desktop/internship-autofill/data/browser_sessions/linkedin/Default/Local Storage/leveldb/000007.log 
+2026/04/26-05:03:10.944 4ef1b9 Level-0 table #11: started
+2026/04/26-05:03:10.949 4ef1b9 Level-0 table #11: 30395 bytes OK
+2026/04/26-05:03:10.955 4ef1b9 Delete type=0 #7

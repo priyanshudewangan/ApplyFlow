@@ -50,6 +50,18 @@ async def init():
         await db.execute("""
             CREATE INDEX IF NOT EXISTS idx_platform ON applications(platform)
         """)
+        
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS leads (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                platform TEXT NOT NULL,
+                url TEXT UNIQUE NOT NULL,
+                job_title TEXT,
+                company TEXT,
+                contact_info TEXT,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
         await db.commit()
 
     _initialized = True
@@ -121,6 +133,51 @@ async def get_pending_urls(platform: str) -> list[str]:
         ) as cursor:
             rows = await cursor.fetchall()
             return [row[0] for row in rows]
+
+
+# ── Lead Sourcing ─────────────────────────────────────────
+
+async def log_lead(
+    platform: str,
+    url: str,
+    title: str,
+    company: str,
+    contact_info: str = "",
+):
+    """Log an extracted lead to the leads table."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        try:
+            await db.execute(
+                """
+                INSERT INTO leads
+                    (platform, url, job_title, company, contact_info)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(url) DO UPDATE SET
+                    job_title = excluded.job_title,
+                    company = excluded.company,
+                    contact_info = excluded.contact_info
+                """,
+                (platform, url, title, company, contact_info),
+            )
+            await db.commit()
+        except Exception as e:
+            log.error(f"Database error (log_lead): {e}")
+
+async def get_recent_leads(limit: int = 100) -> list[dict]:
+    """Get recently extracted leads."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT platform, job_title, company, contact_info, url, created_at
+            FROM leads
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ) as cursor:
+            rows = await cursor.fetchall()
+            return [dict(row) for row in rows]
 
 
 # ── Stats & Reporting ─────────────────────────────────────

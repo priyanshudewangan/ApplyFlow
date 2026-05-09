@@ -1,0 +1,23 @@
+# Commands to start the Internship Autofill Application
+
+## Method 1: The UI Dashboard (Streamlit)
+This is the recommended way to use the application with a nice user interface.
+
+1. Activate the virtual environment:
+source venv/bin/activate
+
+2. Start the application:
+streamlit run app.py
+
+Alternatively, you can use the shortcut script provided:
+./run.sh
+
+
+## Method 2: The Command Line Interface (CLI)
+If you prefer running the bot directly from the terminal without a UI.
+
+1. Activate the virtual environment:
+source venv/bin/activate
+
+2. Run the main script:
+python main.py

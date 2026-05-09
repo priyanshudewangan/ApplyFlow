@@ -1,0 +1,6 @@
+2026/04/22-18:55:45.925 382087 Reusing MANIFEST /Users/chata/Desktop/internship-autofill/data/browser_sessions/internshala/Default/Local Storage/leveldb/MANIFEST-000001
+2026/04/22-18:55:45.927 382087 Recovering log #4
+2026/04/22-18:55:48.953 382087 Reusing old log /Users/chata/Desktop/internship-autofill/data/browser_sessions/internshala/Default/Local Storage/leveldb/000004.log 
+2026/04/22-18:56:50.985 38208a Level-0 table #7: started
+2026/04/22-18:56:50.990 38208a Level-0 table #7: 35683 bytes OK
+2026/04/22-18:56:50.996 38208a Delete type=0 #4
